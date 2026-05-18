@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link rel="stylesheet" href="styles.css">
+    <title>Vue Users App</title>
+</head>
+
+<body class="bg-primary-subtle">
+    <div id="app">
+        <div class="container" v-if="loggedUser">
+            <div class="toast-container position-fixed top-0 end-0 p-3">
+                <div class="toast align-items-center text-bg-dark" role="alert" aria-live="assertive" aria-atomic="true" v-if="friendJustAdded">
+                    <div class="d-flex">
+                        <div class="toast-body">
+                            <img class="rounded-5 me-2" :src="friendJustAdded.thumbnail">{{ friendJustAdded.fullName }} is your new friend
+                        </div>
+                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                    </div>
+                </div>
+            </div>
+            <div class="row text-bg-primary fw-bold fs-4 p-3 mt-1 rounded shadow-lg">
+                <div class="col-6">
+                    <i class="bi bi-people-fill"></i> Vue Users App
+                </div>
+                <div class="col-6 d-flex align-items-center justify-content-end fs-5">
+                    <img class="rounded-5 me-2" height="40" :src="loggedUser.thumbnail">{{ loggedUser.firstName }} {{ loggedUser.lastName }}
+                </div>
+            </div>
+            <div class="row mt-1">
+                <div class="col-3 px-0">
+                    <ul class="list-group shadow-lg">
+                        <li class="list-group-item d-flex align-items-center justify-content-center">
+                            <img class="w-100 rounded" :src="loggedUser.picture">
+                        </li>
+                        <li class="list-group-item d-flex align-items-center">
+                            <i class="bi bi-person-circle me-1"></i> {{ loggedUser.firstName }} {{ loggedUser.lastName }}
+                        </li>
+                        <li class="list-group-item d-flex align-items-center">
+                            <i class="bi bi-globe-americas-fill me-1"></i> {{ loggedUser.country }}
+                        </li>
+                        <li class="list-group-item d-flex align-items-center">
+                            <i class="bi bi-geo-alt-fill me-1"></i> {{ loggedUser.city }}
+                        </li>
+                        <li class="list-group-item d-flex align-items-center overflow-hidden">
+                            <i class="bi bi-envelope-fill me-1"></i> {{ loggedUser.email }}
+                        </li>
+                    </ul>
+                    <div class="mt-1 p-2 text-bg-dark shadow-lg rounded">
+                        <div class="d-flex flex-column align-items-center">
+                            <div class="fw-bold fst-italic fs-6 mb-1">
+                                <i class="bi bi-people"></i> People you may know
+                            </div>
+                            <div class="d-flex flex-column align-items-center" v-if="!loading && suggestedUser">
+                                <span class="my-1 text-center">
+                                    {{ suggestedUser.firstName }} {{ suggestedUser.lastName }}
+                                </span>
+                                <div class="d-flex align-items-center justify-content-center gap-2 my-1">
+                                    <button class="btn btn-sm btn-success rounded-5" title="Change suggestion" @click="selectRandomUser">
+                                        <i class="bi bi-arrow-clockwise"></i>
+                                    </button>
+                                    <img class="rounded-5" :src="suggestedUser.thumbnail">
+                                    <button class="btn btn-sm btn-primary rounded-5" title="Send invitation" @click="sendInvitation">
+                                        <i class="bi bi-plus-lg"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-column align-items-center fw-bold fst-italic fs-5" v-else>
+                                <span class="fst-italic fw-bold">
+                                    <i class="bi bi-search"></i> Searching...
+                                </span>
+                                <i class="bi bi-hourglass-split fs-2"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 d-flex flex-column">
+                    <div class="my-1 d-flex">
+                        <textarea class="form-control rounded p-3" rows="2" placeholder="What’s worth sharing today?" v-model.trim="postContent" maxlength="50" :disabled="posts.length === 2"></textarea>
+                        <div class="d-flex flex-column ms-2 gap-1">
+                            <button class="btn btn-primary text-nowrap" @click="addPost" :disabled="posts.length === 2">
+                                <i class="bi bi-send-fill"></i> Post
+                            </button>
+                            <button class="btn btn-danger text-nowrap" @click="postContent = ''" :disabled="posts.length === 2">
+                                <i class="bi bi-eraser-fill"></i> Clear
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <div v-for="post in posts" :key="post.id" class="text-bg-light p-3 rounded my-2 shadow">
+                            <div class="d-flex align-items-center justify-content-end gap-2 my-1">
+                                <img class="rounded-5" :src="loggedUser.thumbnail" width="30">
+                                <div class="text-body-secondary fst-italic">{{ loggedUser.firstName }} {{ loggedUser.lastName }} posted on {{ new Date(post.date).toLocaleString() }}</div>
+                                <i class="bi bi-x-circle-fill text-danger cursor-pointer" title="Delete post" v-if="post.canDelete" @click="deletePost(post.id)"></i>
+                            </div>
+                            <div class="text-end text-break my-1">{{ post.content }}</div>
+                            <div class="text-end my-1">
+                                <span v-if="post.likes === 0"><i class="bi bi-heart"></i> 0</span>
+                                <span v-else><i class="bi bi-heart-fill text-primary"></i> {{post.likes}}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-auto mb-1 text-bg-dark rounded p-1">
+                        <div class="my-1 rounded">
+                            <div class="text-center fw-bold fst-italic">
+                                <i class="bi bi-clock-history"></i> Recent invitations
+                            </div>
+                            <div class="d-flex flex-wrap gap-1">
+                                <div v-for="user in invitations.slice(-10)" :key="user.uuid" class="d-flex align-items-center gap-1 rounded-4 text-bg-light p-1 mt-1">
+                                    <img class="rounded-5" :src="user.thumbnail" width="20">
+                                    <span>{{ user.firstName }} {{ user.lastName }}</span>
+                                    <i class="bi bi-trash text-danger cursor-pointer" title="Delete invitation" @click="deleteInvitation(user.uuid)"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-3 text-bg-light rounded" id="friends-list">
+                    <div class="fw-bold fst-italic my-2 text-center">
+                        <i class="bi bi-hearts text-danger"></i> My friends ({{ friends.length }})
+                    </div>
+                    <div v-for="friend in friends" :key="friend.uuid" class="d-flex align-items-center justify-content-between border rounded p-2 mb-1 bg-success-subtle">
+                        <img class="rounded-5 cursor-pointer" :src="friend.thumbnail" @click="setCurrentProfile(friend)">
+                        <span>{{ friend.firstName}} {{ friend.lastName }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="offcanvas offcanvas-end" tabindex="-1" id="friendProfileOffcanvas" aria-labelledby="friendProfileTitle">
+            <div class="offcanvas-header">
+                <h5 class="offcanvas-title fw-bold fst-italic" id="friendProfileTitle">
+                    <i class="bi bi-person-badge"></i> Friend profile
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
+            <div class="offcanvas-body" v-if="currentProfile">
+                <ul class="list-group">
+                    <li class="list-group-item d-flex align-items-center justify-content-center">
+                        <img class="w-100 rounded" :src="currentProfile.picture">
+                    </li>
+                    <li class="list-group-item d-flex align-items-center">
+                        <i class="bi bi-person-circle me-1"></i> {{ currentProfile.firstName }} {{ currentProfile.lastName }}
+                    </li>
+                    <li class="list-group-item d-flex align-items-center">
+                        <i class="bi bi-globe-americas-fill me-1"></i> {{ currentProfile.country }}
+                    </li>
+                    <li class="list-group-item d-flex align-items-center">
+                        <i class="bi bi-geo-alt-fill me-1"></i> {{ currentProfile.city }}
+                    </li>
+                    <li class="list-group-item d-flex align-items-center overflow-hidden">
+                        <i class="bi bi-envelope-fill me-1"></i> {{ currentProfile.email }}
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <script src="app.js"></script>    
+</body>
+
+</html>

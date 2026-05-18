@@ -1,0 +1,18 @@
+@import url("https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css");
+
+body {
+    font-family: Verdana, Geneva, Tahoma, sans-serif;
+}
+
+#friends-list {
+    height: 550px;    
+    overflow-y: auto;
+}
+
+textarea {
+    resize: none;
+}
+
+.cursor-pointer {
+    cursor: pointer;
+}
